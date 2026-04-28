@@ -13,7 +13,7 @@
         <h2>Categories</h2>
 
         <ul>
-            <li><a href="/equipment/">All</a></li>
+            <li><a href="/equipment/catalog/">All</a></li>
         {% for cat in categories %}
             <li><a href="{{ cat.get_absolute_url }}">{{ cat.title }}</a></li>
         {% endfor %}
@@ -41,9 +41,9 @@
 
         <div class="space">
             {% if user.is_authenticated %}
-                <a href="/equipment/checkout/" class="button blue-bg">Check out</a>
+                <a href="/equipment/" class="button blue-bg">Open checkout cart</a>
             {% else %}
-                <a href="/equipment/checkout/">Log in</a> to check out
+                <a href="/equipment/">Log in</a> to check out
             {% endif %}
         </div>
 
