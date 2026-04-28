@@ -39,7 +39,7 @@
 
 <div class="container flex-container">
     <div class="flex-item space" style="max-width: 70%;">
-        <img src="{{ equipment.image.url }}" width="300">
+        <img src="{{ equipment.get_image_url }}" width="300">
         <h1>{{ equipment.make }} {{ equipment.model }}</h1>
         <p>{{ equipment.description }}</p>
         <p>{{ equipment.available }} unit(s) available</p>

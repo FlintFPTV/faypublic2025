@@ -1,327 +1,1011 @@
 {% extends 'base.html' %}
+{% block title %}Equipment Checkout{% endblock title %}
 {% block pagecontent %}
 
-<head>
-    <script defer src="https://use.fontawesome.com/releases/v5.0.4/js/all.js" integrity="sha384-nVi8MaibAtVMFZb4R1zHUW/DsTJpG/YwPknbGABVOgk5s6Vhopl6XQD/pTCG/DKB" crossorigin="anonymous"></script>
-    <!-- added for date picker -->
-    <link rel="stylesheet" href="//code.jquery.com/ui/1.12.1/themes/base/jquery-ui.css">
-    <script src="https://code.jquery.com/jquery-1.12.4.js"></script>
-    <script src="https://code.jquery.com/ui/1.12.1/jquery-ui.js"></script>
+<style>
+    .checkout-shell {
+        align-items: flex-start;
+        gap: 18px;
+    }
 
+    .checkout-panel {
+        background: #f7f8fa;
+        border: 1px solid #d9dde3;
+        border-radius: 8px;
+        padding: 18px;
+    }
 
+    .checkout-main {
+        flex: 1 1 680px;
+        min-width: 320px;
+    }
 
-    <link rel='stylesheet' href='/static/js/fullcalendar-3.9.0/fullcalendar.css' />
-    <!-- <script src='/static/js/fullcalendar-3.9.0/lib/jquery.min.js'></script> -->
-    <script src='/static/js/fullcalendar-3.9.0/lib/moment.min.js'></script>
-    <script src='/static/js/fullcalendar-3.9.0/fullcalendar.js'></script>
+    .checkout-sidebar {
+        flex: 0 0 330px;
+        min-width: 300px;
+        position: sticky;
+        top: 16px;
+    }
 
-    <script type="text/javascript">
+    .checkout-heading {
+        margin-bottom: 16px;
+    }
 
-    $(function() {
-        // page is now ready, initialize the calendar...
-        $('#calendar').fullCalendar({
-            // put your options and callbacks here
-            themeSystem: 'bootstrap4',
-            defaultView: 'agendaWeek',
-            events: '/equipment/checkouts/{{ equipment.id }}/',
-            minTime: '10:00:00',
-            maxTime: '19:00:00',
-            slotDuration: '00:30:00',
-            nowIndicator: true,
-        });
-    });
+    .checkout-heading p {
+        color: #4d5966;
+        max-width: 760px;
+    }
 
-    window.addEventListener('load', (event) => {
-        // do some magic
-        $('input[name="checkout-date"]').datepicker('option', 'dateFormat', 'yy-mm-dd');
+    .checkout-grid {
+        display: grid;
+        gap: 12px;
+        grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+        margin-bottom: 18px;
+    }
 
-        const equipmentSelectTemplate = document.getElementById('equipment-select-template');
-        const buttonAdd = document.getElementById('add-button');
-        const buttonSubmit = document.getElementById('submit-button');
+    .checkout-field select,
+    .checkout-field input {
+        max-width: 100%;
+        width: 100%;
+        padding: 10px 12px;
+        border-radius: 4px;
+    }
 
-        buttonAdd.onclick = addEquipmentSelectionForm;
-        buttonSubmit.onclick = submitForm;
+    .checkout-toolbar {
+        display: flex;
+        gap: 12px;
+        align-items: center;
+        justify-content: space-between;
+        margin-bottom: 18px;
+        flex-wrap: wrap;
+    }
 
-        const equipmentSelectionFormIds = [];
+    .checkout-search {
+        flex: 1 1 280px;
+    }
 
-        function addEquipmentSelectionForm() {
-            function generateChangeHandler (form) {
-                return function () {
-                    return validateEquipmentSelection(form);
+    .checkout-search input {
+        max-width: 100%;
+    }
+
+    .catalog-meta {
+        color: #54606d;
+        font-size: 10pt;
+    }
+
+    .equipment-catalog {
+        display: grid;
+        gap: 14px;
+        grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+    }
+
+    .catalog-card {
+        background: #fff;
+        border: 1px solid #d9dde3;
+        border-radius: 8px;
+        display: flex;
+        flex-direction: column;
+        min-height: 100%;
+        overflow: hidden;
+    }
+
+    .catalog-card-image {
+        aspect-ratio: 4 / 3;
+        background: #edf1f5;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+    }
+
+    .catalog-card-image img {
+        display: block;
+        max-width: 100%;
+        max-height: 100%;
+        object-fit: cover;
+    }
+
+    .catalog-card-body {
+        padding: 14px;
+        display: flex;
+        flex-direction: column;
+        gap: 10px;
+        flex: 1 1 auto;
+    }
+
+    .catalog-card-body h3 {
+        margin: 0;
+        font-size: 14pt;
+    }
+
+    .catalog-card-body p {
+        color: #45515d;
+        font-size: 10pt;
+        padding: 0;
+    }
+
+    .catalog-pill-row {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 6px;
+    }
+
+    .catalog-pill {
+        background: #e7eef6;
+        color: #214d72;
+        border-radius: 999px;
+        font-size: 9pt;
+        padding: 4px 8px;
+    }
+
+    .catalog-card-actions {
+        margin-top: auto;
+        display: flex;
+        gap: 10px;
+        align-items: center;
+        justify-content: space-between;
+    }
+
+    .catalog-details-button {
+        background: transparent;
+        border: none;
+        color: #066FA5;
+        cursor: pointer;
+        padding: 0;
+        text-decoration: underline;
+    }
+
+    .catalog-add-button,
+    .cart-submit-button,
+    .cart-remove-button {
+        border: none;
+        border-radius: 4px;
+        cursor: pointer;
+        font-weight: bold;
+    }
+
+    .catalog-add-button,
+    .cart-submit-button {
+        padding: 10px 12px;
+    }
+
+    .catalog-add-button {
+        background: #066FA5;
+        color: #fff;
+    }
+
+    .catalog-add-button[disabled],
+    .cart-submit-button[disabled] {
+        cursor: not-allowed;
+        opacity: 0.6;
+    }
+
+    .cart-remove-button {
+        background: #fbe7eb;
+        color: #a62042;
+        padding: 6px 10px;
+    }
+
+    .cart-header {
+        display: flex;
+        align-items: baseline;
+        justify-content: space-between;
+        gap: 12px;
+        margin-bottom: 12px;
+    }
+
+    .cart-header p {
+        color: #54606d;
+        padding: 0;
+    }
+
+    .cart-state,
+    .cart-feedback,
+    .admin-project-feedback {
+        border-radius: 6px;
+        padding: 10px 12px;
+        margin-bottom: 12px;
+        font-size: 10pt;
+    }
+
+    .cart-state {
+        background: #fff7d1;
+        color: #6e5a00;
+    }
+
+    .cart-feedback.info,
+    .admin-project-feedback.info {
+        background: #e8f3fb;
+        color: #0f4f75;
+    }
+
+    .cart-feedback.error,
+    .admin-project-feedback.error {
+        background: #fce8ed;
+        color: #8a1739;
+    }
+
+    .cart-feedback.success {
+        background: #e8f7ef;
+        color: #18603d;
+    }
+
+    .cart-list {
+        list-style: none;
+        margin: 0;
+        padding: 0;
+        display: flex;
+        flex-direction: column;
+        gap: 10px;
+    }
+
+    .cart-item {
+        background: #fff;
+        border: 1px solid #d9dde3;
+        border-radius: 8px;
+        padding: 12px;
+    }
+
+    .cart-item-header {
+        display: flex;
+        align-items: flex-start;
+        justify-content: space-between;
+        gap: 12px;
+        margin-bottom: 8px;
+    }
+
+    .cart-item-header h3 {
+        margin: 0;
+        font-size: 12pt;
+    }
+
+    .cart-item-meta {
+        color: #4d5966;
+        font-size: 10pt;
+        display: grid;
+        gap: 4px;
+    }
+
+    .cart-item-errors {
+        margin-top: 8px;
+        padding-left: 18px;
+        color: #a62042;
+        font-size: 10pt;
+    }
+
+    .cart-summary {
+        border-top: 1px solid #d9dde3;
+        margin-top: 14px;
+        padding-top: 14px;
+        display: grid;
+        gap: 8px;
+    }
+
+    .cart-summary strong {
+        display: block;
+    }
+
+    .checkout-empty {
+        color: #54606d;
+        font-size: 10pt;
+    }
+
+    .catalog-card.is-hidden {
+        display: none;
+    }
+
+    .details-modal[hidden] {
+        display: none;
+    }
+
+    .details-modal {
+        position: fixed;
+        inset: 0;
+        background: rgba(20, 30, 40, 0.68);
+        z-index: 1000;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        padding: 24px;
+    }
+
+    .details-modal-panel {
+        background: #fff;
+        border-radius: 10px;
+        width: min(760px, 100%);
+        max-height: 90vh;
+        overflow: auto;
+        box-shadow: 0 16px 40px rgba(0, 0, 0, 0.25);
+    }
+
+    .details-modal-header {
+        display: flex;
+        justify-content: space-between;
+        gap: 16px;
+        align-items: flex-start;
+        padding: 18px 18px 0;
+    }
+
+    .details-modal-close {
+        border: none;
+        background: #f2f4f7;
+        border-radius: 999px;
+        width: 34px;
+        height: 34px;
+        font-size: 18px;
+        line-height: 1;
+        cursor: pointer;
+    }
+
+    .details-modal-body {
+        padding: 18px;
+        display: grid;
+        gap: 18px;
+    }
+
+    .details-modal-image {
+        width: 100%;
+        max-height: 320px;
+        object-fit: contain;
+        background: #edf1f5;
+        border-radius: 8px;
+    }
+
+    .details-modal-copy p {
+        color: #45515d;
+        padding: 0;
+    }
+
+    .details-modal-meta {
+        display: grid;
+        gap: 8px;
+        color: #45515d;
+    }
+
+    .details-modal-badges {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 8px;
+    }
+
+    .details-modal-actions {
+        padding: 0 18px 18px;
+        display: flex;
+        justify-content: flex-end;
+    }
+
+    .details-template {
+        display: none;
+    }
+
+    @media (max-width: 900px) {
+        .checkout-sidebar {
+            position: static;
+        }
+    }
+</style>
+
+<div class="container">
+    <div class="checkout-heading">
+        <h1>Equipment checkout cart</h1>
+        <p>Pick the borrower, project, date, and time first, then add equipment to the cart. The cart will validate availability, badge requirements, and shared due dates before anything is reserved.</p>
+    </div>
+
+    <div class="flex-container checkout-shell">
+        <div class="checkout-main">
+            <section class="checkout-panel space">
+                <h2>Checkout details</h2>
+                <div class="checkout-grid">
+                    {% if request.user.is_superuser and users %}
+                        <div class="checkout-field">
+                            <label for="admin-user-select">User</label>
+                            <select id="admin-user-select" name="admin-user-select" required>
+                                <option value="">Select a user</option>
+                                {% for user in users %}
+                                    <option value="{{ user.id }}">{{ user }}</option>
+                                {% endfor %}
+                            </select>
+                        </div>
+                    {% endif %}
+
+                    <div class="checkout-field" id="project-field">
+                        <label for="project-select">Project</label>
+                        <select id="project-select" name="project" required {% if request.user.is_superuser %}disabled{% endif %}>
+                            <option value="">{% if request.user.is_superuser %}Select a user first{% else %}Select a project{% endif %}</option>
+                            {% if not request.user.is_superuser %}
+                                {% for project in user_projects %}
+                                    <option value="{{ project.id }}">{{ project.title }}</option>
+                                {% endfor %}
+                            {% endif %}
+                        </select>
+                    </div>
+
+                    <div class="checkout-field">
+                        <label for="checkout-date-input">Checkout date</label>
+                        <input id="checkout-date-input" class="datepicker" name="checkout-date" required />
+                    </div>
+
+                    <div class="checkout-field">
+                        <label for="checkout-time-select">Checkout time</label>
+                        <select id="checkout-time-select" name="checkout-time" required>
+                            <option value="">Select a time</option>
+                            <option value="10">10:00 am</option>
+                            <option value="11">11:00 am</option>
+                            <option value="12">12:00 pm</option>
+                            <option value="13">1:00 pm</option>
+                            <option value="14">2:00 pm</option>
+                            <option value="15">3:00 pm</option>
+                            <option value="16">4:00 pm</option>
+                        </select>
+                    </div>
+                </div>
+
+                <div id="admin-project-feedback" class="admin-project-feedback info" {% if not request.user.is_superuser %}style="display:none;"{% endif %}>
+                    Select a user to load their projects.
+                </div>
+            </section>
+
+            <section class="checkout-panel space" style="margin-top: 18px;">
+                <div class="checkout-toolbar">
+                    <div>
+                        <h2>Equipment catalog</h2>
+                        <p class="catalog-meta">Add gear to the cart, then review the live checkout rules in the sidebar.</p>
+                    </div>
+                    <div class="checkout-search">
+                        <label for="catalog-search">Search equipment</label>
+                        <input id="catalog-search" type="text" placeholder="Search by name, category, or badge" />
+                    </div>
+                </div>
+
+                <div id="equipment-catalog" class="equipment-catalog">
+                    {% for equipment in equipment_list %}
+                        <article
+                            class="catalog-card"
+                            data-equipment-id="{{ equipment.id }}"
+                            data-equipment-name="{{ equipment.name }}"
+                            data-timeframe-label="{{ equipment.get_checkout_timeframe_display }}"
+                            data-search="{{ equipment.name|lower }} {{ equipment.category.title|lower }}"
+                            data-image-url="{{ equipment.get_image_url }}"
+                        >
+                            <div class="catalog-card-image">
+                                <img src="{{ equipment.get_image_url }}" alt="{{ equipment.name }}" />
+                            </div>
+                            <div class="catalog-card-body">
+                                <div>
+                                    <h3>{{ equipment.name }}</h3>
+                                    <p>{{ equipment.description|default:"No description provided." }}</p>
+                                </div>
+
+                                <div class="catalog-pill-row">
+                                    <span class="catalog-pill">{{ equipment.category.title }}</span>
+                                    <span class="catalog-pill">{{ equipment.available }} available now</span>
+                                    <span class="catalog-pill">{{ equipment.get_checkout_timeframe_display }}</span>
+                                </div>
+
+                                <div class="catalog-pill-row">
+                                    {% for badge in equipment.prerequisite_badges.all %}
+                                        <span class="catalog-pill">{{ badge.title }}</span>
+                                    {% empty %}
+                                        <span class="catalog-pill">No badge required</span>
+                                    {% endfor %}
+                                </div>
+
+                                <div class="catalog-card-actions">
+                                    <button class="catalog-details-button" type="button">Details</button>
+                                    <button class="catalog-add-button" type="button">Add to cart</button>
+                                </div>
+                            </div>
+                            <div class="details-template">
+                                <div class="details-template-copy">
+                                    <p>{{ equipment.description|default:"No description provided." }}</p>
+                                </div>
+                                <div class="details-template-badges">
+                                    {% for badge in equipment.prerequisite_badges.all %}
+                                        <span class="catalog-pill">{{ badge.title }}</span>
+                                    {% empty %}
+                                        <span class="catalog-pill">No badge required</span>
+                                    {% endfor %}
+                                </div>
+                                {% if equipment.manual_url %}
+                                    <a class="details-template-manual" href="{{ equipment.manual_url }}" target="_blank" rel="noopener noreferrer">Open manual</a>
+                                {% endif %}
+                            </div>
+                        </article>
+                    {% endfor %}
+                </div>
+            </section>
+        </div>
+
+        <aside class="checkout-panel checkout-sidebar">
+            <div class="cart-header">
+                <div>
+                    <h2>Checkout cart</h2>
+                    <p id="cart-count-label">0 items selected</p>
+                </div>
+            </div>
+
+            <div id="cart-state" class="cart-state">Choose a date, time, and project, then build the cart.</div>
+            <div id="cart-feedback" class="cart-feedback info" style="display:none;"></div>
+
+            <ul id="cart-list" class="cart-list"></ul>
+
+            <div class="cart-summary">
+                <div>
+                    <strong>Rules preview</strong>
+                    <span id="cart-summary-text" class="checkout-empty">Your cart is empty.</span>
+                </div>
+                <button id="submit-button" class="cart-submit-button blue-bg" type="button" disabled>Reserve equipment</button>
+            </div>
+        </aside>
+    </div>
+</div>
+
+<div id="details-modal" class="details-modal" hidden>
+    <div class="details-modal-panel" role="dialog" aria-modal="true" aria-labelledby="details-modal-title">
+        <div class="details-modal-header">
+            <div>
+                <h2 id="details-modal-title">Equipment details</h2>
+            </div>
+            <button id="details-modal-close" class="details-modal-close" type="button" aria-label="Close details">×</button>
+        </div>
+        <div class="details-modal-body">
+            <img id="details-modal-image" class="details-modal-image" src="" alt="" />
+            <div class="details-modal-copy">
+                <div id="details-modal-description"></div>
+            </div>
+            <div class="details-modal-meta">
+                <span><strong>Category:</strong> <span id="details-modal-category"></span></span>
+                <span><strong>Available now:</strong> <span id="details-modal-available"></span></span>
+                <span><strong>Checkout window:</strong> <span id="details-modal-timeframe"></span></span>
+            </div>
+            <div>
+                <strong>Required badges</strong>
+                <div id="details-modal-badges" class="details-modal-badges"></div>
+            </div>
+        </div>
+        <div id="details-modal-actions" class="details-modal-actions"></div>
+    </div>
+</div>
+
+<script>
+    window.addEventListener('load', function () {
+        $('.datepicker').datepicker('option', 'dateFormat', 'yy-mm-dd');
+
+        const isAdmin = {% if request.user.is_superuser %}true{% else %}false{% endif %};
+        const state = {
+            cartIds: [],
+            cartStatus: null,
+            isRefreshing: false,
+        };
+
+        const catalog = document.getElementById('equipment-catalog');
+        const searchInput = document.getElementById('catalog-search');
+        const cartList = document.getElementById('cart-list');
+        const cartCountLabel = document.getElementById('cart-count-label');
+        const cartState = document.getElementById('cart-state');
+        const cartFeedback = document.getElementById('cart-feedback');
+        const cartSummaryText = document.getElementById('cart-summary-text');
+        const submitButton = document.getElementById('submit-button');
+        const dateInput = document.getElementById('checkout-date-input');
+        const timeSelect = document.getElementById('checkout-time-select');
+        const projectSelect = document.getElementById('project-select');
+        const adminUserSelect = document.getElementById('admin-user-select');
+        const adminProjectFeedback = document.getElementById('admin-project-feedback');
+        const detailsModal = document.getElementById('details-modal');
+        const detailsModalTitle = document.getElementById('details-modal-title');
+        const detailsModalImage = document.getElementById('details-modal-image');
+        const detailsModalDescription = document.getElementById('details-modal-description');
+        const detailsModalCategory = document.getElementById('details-modal-category');
+        const detailsModalAvailable = document.getElementById('details-modal-available');
+        const detailsModalTimeframe = document.getElementById('details-modal-timeframe');
+        const detailsModalBadges = document.getElementById('details-modal-badges');
+        const detailsModalActions = document.getElementById('details-modal-actions');
+        const detailsModalClose = document.getElementById('details-modal-close');
+
+        function escapeHtml(text) {
+            return String(text || '')
+                .replace(/&/g, '&amp;')
+                .replace(/</g, '&lt;')
+                .replace(/>/g, '&gt;')
+                .replace(/"/g, '&quot;')
+                .replace(/'/g, '&#39;');
+        }
+
+        function selectedUserId() {
+            return adminUserSelect ? adminUserSelect.value : null;
+        }
+
+        function selectedProjectId() {
+            return projectSelect ? projectSelect.value : null;
+        }
+
+        function getStatusItem(equipmentId) {
+            if (!state.cartStatus || !state.cartStatus.items) {
+                return null;
+            }
+
+            for (let i = 0; i < state.cartStatus.items.length; i += 1) {
+                if (String(state.cartStatus.items[i].equipment_id) === String(equipmentId)) {
+                    return state.cartStatus.items[i];
                 }
             }
 
-            function validateEquipmentSelection (form) {
-                form.querySelector('.helpText').innerHTML = '';
-                const equipment_id = $(form).find('select[name="equipment"]').val();
-                const user_id = $('select[name="admin-user-select"]').val();
-                const checkout_date = $('input[name="checkout-date"]').val();
+            return null;
+        }
 
-                if (!equipment_id || equipment_id === '' || !checkout_date || checkout_date === '') {
-                    form.querySelector('.helpText').innerHTML = 'Must select equipment and checkout date';
-                }
-
-                $.ajax({
-                    url: "/equipment/checkout/validate-selection/",
-                    type: "POST",
-                    headers: {
-                        'Content-Type': 'application/json'
-                    },
-                    data: JSON.stringify({
-                        'equipment_id': equipment_id,
-                        'user_id': user_id,
-                        'checkout_start_date': checkout_date,
-                    }),
-                    success: function(result){
-                        form.querySelector('.helpText').innerHTML = '';
-                        // enable the submit button if all are valid?
-                    },
-                    error: function(result) {
-                        const error = result.responseJSON['error'];
-                        form.querySelector('.helpText').innerHTML = error;
-                    }
-                });
+        function settingsReadyForValidation() {
+            if (!dateInput.value || !timeSelect.value) {
+                return false;
             }
 
-            const newForm = equipmentSelectTemplate.cloneNode(true);
-            const newId = 'equipment-selection-form-' + equipmentSelectionFormIds.length;
-            newForm.setAttribute('id', newId);
-            newForm.setAttribute('style', '');
-            newForm.querySelector('.remove-button').onclick = generateRemoveHandler(newId);
-            newForm.querySelector('select[name="equipment"]').onchange = generateChangeHandler(newForm);
-            document.getElementById('equipment-select-forms').appendChild(newForm);
-            equipmentSelectionFormIds.push(newId);
-        }
-
-        function generateRemoveHandler(formId) {
-            return function () {
-                return removeEquipmentSelection(formId);
+            if (isAdmin && !selectedUserId()) {
+                return false;
             }
+
+            return true;
         }
 
-        function removeEquipmentSelection(formId) {
-            const form = document.getElementById(formId);
-            document.getElementById('equipment-select-forms').removeChild(form);
-            equipmentSelectionFormIds.splice(equipmentSelectionFormIds.indexOf(formId), 1)
+        function settingsReadyForSubmit() {
+            return settingsReadyForValidation() && !!selectedProjectId() && state.cartIds.length > 0;
         }
 
-        function submitForm(e) {
-            e.preventDefault();
-
-            const equipmentSelectForms = $('#equipment-select-forms select[name="equipment"]');
-            const equipment_ids = [];
-            const user_id = $('select[name="admin-user-select"]').val();
-            const checkout_date = $('input[name="checkout-date"]').val();
-            const checkout_time = $('select[name="checkout-time"]').val();
-            const project_id = $('select[name="project"]').val();
-
-            if (!equipmentSelectForms || equipmentSelectForms.length === 0 || 
-            !checkout_time || checkout_time === '' || !checkout_date || checkout_date === '' ||
-            !project_id || project_id === '') {
-                $('#form-help-text').text('Must fill out all form fields');
+        function setFeedback(message, type) {
+            if (!message) {
+                cartFeedback.style.display = 'none';
+                cartFeedback.className = 'cart-feedback info';
+                cartFeedback.textContent = '';
                 return;
             }
 
-            for (var i = 0; i < equipmentSelectForms.length; i++) {
-                equipment_ids.push($(equipmentSelectForms[i]).val())
+            cartFeedback.style.display = 'block';
+            cartFeedback.className = 'cart-feedback ' + type;
+            cartFeedback.textContent = message;
+        }
+
+        function setAdminProjectFeedback(message, type) {
+            if (!adminProjectFeedback) {
+                return;
             }
 
-            $.ajax({
-                url: "/equipment/checkout/check-out-items/",
-                type: "POST",
-                headers: {
-                    'Content-Type': 'application/json'
-                },
-                data: JSON.stringify({
-                    'user_id': user_id,
-                    'project_id': project_id,
-                    'checkout_start_date': checkout_date,
-                    'checkout_time': checkout_time,
-                    'equipment_ids': equipment_ids,
-                }),
-                success: function(result){
-                    $('#form-help-text').text('Success. You can close the window.');
-                },
-                error: function(result) {
-                    const errors = result.responseJSON['errors'];
+            adminProjectFeedback.style.display = 'block';
+            adminProjectFeedback.className = 'admin-project-feedback ' + type;
+            adminProjectFeedback.textContent = message;
+        }
 
-                    let errorTexts = [];
-                    Object.keys(errors).forEach(k => {
-                        errorText.push(errors[k].join(', '));
-                    });
+        function renderCatalog() {
+            const cards = catalog.querySelectorAll('.catalog-card');
+            const term = searchInput.value.trim().toLowerCase();
 
-                    $('#form-help-text').text(errorTexts.join('\n'));
-                }
+            cards.forEach(function (card) {
+                const matchesSearch = !term || card.dataset.search.indexOf(term) !== -1;
+                card.classList.toggle('is-hidden', !matchesSearch);
+
+                const addButton = card.querySelector('.catalog-add-button');
+                const isInCart = state.cartIds.indexOf(card.dataset.equipmentId) !== -1;
+                addButton.disabled = isInCart;
+                addButton.textContent = isInCart ? 'In cart' : 'Add to cart';
             });
         }
 
-        addEquipmentSelectionForm();
+        function renderCart() {
+            cartCountLabel.textContent = state.cartIds.length + (state.cartIds.length === 1 ? ' item selected' : ' items selected');
+            cartList.innerHTML = '';
 
-    }, false);
+            if (state.cartIds.length === 0) {
+                cartState.textContent = 'Choose a date, time, and project, then build the cart.';
+                cartSummaryText.textContent = 'Your cart is empty.';
+                submitButton.disabled = true;
+                return;
+            }
 
-    </script>
+            if (!settingsReadyForValidation()) {
+                cartState.textContent = isAdmin
+                    ? 'Select a user, date, and time to validate this cart.'
+                    : 'Select a checkout date and time to validate this cart.';
+            } else if (state.isRefreshing) {
+                cartState.textContent = 'Checking availability and badge rules...';
+            } else if (state.cartStatus && state.cartStatus.valid) {
+                cartState.textContent = 'Everything in the cart is ready to reserve.';
+            } else {
+                cartState.textContent = 'Review the cart issues below before reserving.';
+            }
 
-    {% if request.user.is_superuser %}
+            state.cartIds.forEach(function (equipmentId) {
+                const card = catalog.querySelector('[data-equipment-id="' + equipmentId + '"]');
+                const statusItem = getStatusItem(equipmentId);
+                const itemName = statusItem ? statusItem.equipment_name : card.dataset.equipmentName;
+                const timeframeLabel = statusItem ? statusItem.checkout_timeframe_label : card.dataset.timeframeLabel;
+                const dueText = statusItem && statusItem.due_date_display ? statusItem.due_date_display : 'Pick a date and time to calculate due date.';
+                const availableText = statusItem ? statusItem.available_units + ' unit(s) available in this window' : 'Availability updates after you choose a date and time.';
+                const errors = statusItem && statusItem.errors ? statusItem.errors : [];
 
-    <script type="text/javascript">
-        window.addEventListener('load', (event) => {
+                const li = document.createElement('li');
+                li.className = 'cart-item';
+                li.innerHTML =
+                    '<div class="cart-item-header">' +
+                        '<div>' +
+                            '<h3>' + escapeHtml(itemName) + '</h3>' +
+                        '</div>' +
+                        '<button type="button" class="cart-remove-button" data-remove-id="' + escapeHtml(equipmentId) + '">Remove</button>' +
+                    '</div>' +
+                    '<div class="cart-item-meta">' +
+                        '<span><strong>Checkout type:</strong> ' + escapeHtml(timeframeLabel || 'Pending') + '</span>' +
+                        '<span><strong>Due:</strong> ' + escapeHtml(dueText) + '</span>' +
+                        '<span><strong>Availability:</strong> ' + escapeHtml(availableText) + '</span>' +
+                    '</div>';
 
-            const adminProjectSelectTemplate = document.getElementById('admin-select-project-template');
-
-            function validateUserSelectionAndGetProjects() {
-                document.getElementById('admin-select-project-wrapper').innerHTML = '';
-
-                const user_id = $('select[name="admin-user-select"]').val();
-
-                if (!user_id || user_id === '') {
-                    document.getElementById('admin-select-project-wrapper').innerHTML = 'No user selected';
-                    return;
+                if (errors.length > 0) {
+                    const errorList = document.createElement('ul');
+                    errorList.className = 'cart-item-errors';
+                    errors.forEach(function (error) {
+                        const errorItem = document.createElement('li');
+                        errorItem.textContent = error;
+                        errorList.appendChild(errorItem);
+                    });
+                    li.appendChild(errorList);
                 }
 
-                $.ajax({
-                    url: "/equipment/admin-user-projects/",
-                    type: "POST",
+                cartList.appendChild(li);
+            });
+
+            if (!state.cartStatus) {
+                cartSummaryText.textContent = 'Add details above to validate this cart.';
+            } else if (state.cartStatus.global_timeframe_label) {
+                cartSummaryText.textContent = 'Because the cart has multiple items, every reservation uses the ' + state.cartStatus.global_timeframe_label + ' window.';
+            } else if (state.cartStatus.items && state.cartStatus.items.length === 1) {
+                cartSummaryText.textContent = 'Single-item checkouts use that item’s own checkout window.';
+            } else {
+                cartSummaryText.textContent = 'Update the checkout details to see the current rules preview.';
+            }
+
+            submitButton.disabled = !settingsReadyForSubmit() || state.isRefreshing || !state.cartStatus || !state.cartStatus.valid;
+        }
+
+        async function refreshCartStatus() {
+            state.cartStatus = null;
+            renderCart();
+
+            if (state.cartIds.length === 0 || !settingsReadyForValidation()) {
+                return;
+            }
+
+            state.isRefreshing = true;
+            renderCart();
+
+            try {
+                const response = await fetch('/equipment/checkout/cart-status/', {
+                    method: 'POST',
                     headers: {
                         'Content-Type': 'application/json'
                     },
-                    data: JSON.stringify({
-                        'user_id': user_id
-                    }),
-                    success: function(result){
-                        const projects = result['projects'];
+                    body: JSON.stringify({
+                        user_id: selectedUserId(),
+                        checkout_start_date: dateInput.value,
+                        checkout_time: timeSelect.value,
+                        project_id: selectedProjectId(),
+                        equipment_ids: state.cartIds
+                    })
+                });
 
-                        if (!projects || projects.length == 0) {
-                            document.getElementById('admin-select-project-wrapper').innerHTML = 'User has no projects';
-                            return;
-                        }
+                state.cartStatus = await response.json();
+                if (state.cartStatus.top_errors && state.cartStatus.top_errors.length > 0) {
+                    setFeedback(state.cartStatus.top_errors.join(' '), 'error');
+                } else {
+                    setFeedback('', 'info');
+                }
+            } catch (error) {
+                setFeedback('Could not validate the cart right now.', 'error');
+            } finally {
+                state.isRefreshing = false;
+                renderCart();
+            }
+        }
 
-                        const projectSelect = adminProjectSelectTemplate.cloneNode(true);
-                        projectSelect.setAttribute('id', 'admin-select-project');
-                        projectSelect.setAttribute('style', '');
-                        document.getElementById('admin-select-project-wrapper').appendChild(projectSelect);
-                        projectSelect.querySelector('select[name="project-temp"]').setAttribute('name', 'project')
-                        
-                        for(var i = 0; i < projects.length; i++) {
-                            const option = document.createElement('option');
-                            option.setAttribute('value', projects[i]['id']);
-                            option.innerText = projects[i]['title'];
-                            document.getElementById('admin-select-project-wrapper').appendChild(projectSelect);
-                            projectSelect.querySelector('select[name="project"]').appendChild(option);
-                        }
-                    },
-                    error: function(result) {
-                        const error = result.responseJSON['error'];
-                        document.getElementById('admin-select-project-wrapper').innerHTML = error;
-                    }
-                })
+        function addToCart(equipmentId) {
+            if (state.cartIds.indexOf(equipmentId) !== -1) {
+                return;
             }
 
-            const userSelect = document.getElementById('admin-user-select');
-            userSelect.onchange = validateUserSelectionAndGetProjects;
+            state.cartIds.push(equipmentId);
+            setFeedback('', 'info');
+            renderCatalog();
+            refreshCartStatus();
+        }
 
-        }, false);
+        function removeFromCart(equipmentId) {
+            state.cartIds = state.cartIds.filter(function (id) {
+                return id !== equipmentId;
+            });
 
-    </script>
+            setFeedback('', 'info');
+            state.cartStatus = null;
+            renderCatalog();
+            renderCart();
+            refreshCartStatus();
+        }
 
-    {% endif %}
+        function openDetails(card) {
+            detailsModalTitle.textContent = card.dataset.equipmentName;
+            detailsModalImage.src = card.dataset.imageUrl;
+            detailsModalImage.alt = card.dataset.equipmentName;
+            detailsModalDescription.innerHTML = card.querySelector('.details-template-copy').innerHTML;
+            detailsModalCategory.textContent = card.querySelector('.catalog-pill').textContent;
+            detailsModalAvailable.textContent = card.querySelectorAll('.catalog-pill')[1].textContent;
+            detailsModalTimeframe.textContent = card.dataset.timeframeLabel;
+            detailsModalBadges.innerHTML = card.querySelector('.details-template-badges').innerHTML;
 
+            const manualLink = card.querySelector('.details-template-manual');
+            if (manualLink) {
+                detailsModalActions.innerHTML = '<a class="button blue-bg" href="' + manualLink.href + '" target="_blank" rel="noopener noreferrer">Open manual</a>';
+            } else {
+                detailsModalActions.innerHTML = '';
+            }
 
+            detailsModal.hidden = false;
+        }
 
-</head>
+        function closeDetails() {
+            detailsModal.hidden = true;
+        }
 
-<script>
-    $(document).ready(function() {
-        $('.datepicker').datepicker({
-            defaultView: 'basicWeek',
+        async function loadProjectsForUser() {
+            if (!isAdmin) {
+                renderCart();
+                refreshCartStatus();
+                return;
+            }
+
+            projectSelect.innerHTML = '<option value=\"\">Select a project</option>';
+            projectSelect.disabled = true;
+
+            if (!selectedUserId()) {
+                setAdminProjectFeedback('Select a user to load their projects.', 'info');
+                renderCart();
+                refreshCartStatus();
+                return;
+            }
+
+            setAdminProjectFeedback('Loading projects for the selected user...', 'info');
+
+            try {
+                const response = await fetch('/equipment/admin-user-projects/', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json'
+                    },
+                    body: JSON.stringify({
+                        user_id: selectedUserId()
+                    })
+                });
+
+                const payload = await response.json();
+
+                if (!response.ok) {
+                    setAdminProjectFeedback(payload.error || 'Could not load projects.', 'error');
+                    renderCart();
+                    refreshCartStatus();
+                    return;
+                }
+
+                if (!payload.projects || payload.projects.length === 0) {
+                    setAdminProjectFeedback('This user has no projects yet.', 'error');
+                    renderCart();
+                    refreshCartStatus();
+                    return;
+                }
+
+                payload.projects.forEach(function (project) {
+                    const option = document.createElement('option');
+                    option.value = project.id;
+                    option.textContent = project.title;
+                    projectSelect.appendChild(option);
+                });
+
+                projectSelect.disabled = false;
+                setAdminProjectFeedback('Project list updated for the selected user.', 'info');
+            } catch (error) {
+                setAdminProjectFeedback('Could not load projects right now.', 'error');
+            }
+
+            renderCart();
+            refreshCartStatus();
+        }
+
+        async function submitCheckout() {
+            if (submitButton.disabled) {
+                return;
+            }
+
+            submitButton.disabled = true;
+            setFeedback('Creating reservations...', 'info');
+
+            try {
+                const response = await fetch('/equipment/checkout/check-out-items/', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json'
+                    },
+                    body: JSON.stringify({
+                        user_id: selectedUserId(),
+                        project_id: selectedProjectId(),
+                        checkout_start_date: dateInput.value,
+                        checkout_time: timeSelect.value,
+                        equipment_ids: state.cartIds
+                    })
+                });
+
+                const payload = await response.json();
+
+                if (!response.ok) {
+                    state.cartStatus = payload;
+                    setFeedback(
+                        payload.top_errors && payload.top_errors.length > 0
+                            ? payload.top_errors.join(' ')
+                            : 'The cart could not be reserved.',
+                        'error'
+                    );
+                    renderCart();
+                    return;
+                }
+
+                setFeedback(payload.message || 'Equipment reserved successfully.', 'success');
+                state.cartIds = [];
+                state.cartStatus = null;
+                renderCatalog();
+                renderCart();
+            } catch (error) {
+                setFeedback('The checkout request failed before the cart was saved.', 'error');
+                renderCart();
+            }
+        }
+
+        catalog.addEventListener('click', function (event) {
+            const button = event.target.closest('.catalog-add-button');
+            if (button) {
+                const card = event.target.closest('.catalog-card');
+                addToCart(card.dataset.equipmentId);
+                return;
+            }
+
+            const detailsButton = event.target.closest('.catalog-details-button');
+            if (detailsButton) {
+                const card = event.target.closest('.catalog-card');
+                openDetails(card);
+            }
         });
+
+        cartList.addEventListener('click', function (event) {
+            const button = event.target.closest('.cart-remove-button');
+            if (!button) {
+                return;
+            }
+
+            removeFromCart(button.dataset.removeId);
+        });
+
+        searchInput.addEventListener('input', renderCatalog);
+        dateInput.addEventListener('change', refreshCartStatus);
+        timeSelect.addEventListener('change', refreshCartStatus);
+        projectSelect.addEventListener('change', refreshCartStatus);
+        submitButton.addEventListener('click', submitCheckout);
+        detailsModalClose.addEventListener('click', closeDetails);
+        detailsModal.addEventListener('click', function (event) {
+            if (event.target === detailsModal) {
+                closeDetails();
+            }
+        });
+        document.addEventListener('keydown', function (event) {
+            if (event.key === 'Escape' && !detailsModal.hidden) {
+                closeDetails();
+            }
+        });
+
+        if (adminUserSelect) {
+            adminUserSelect.addEventListener('change', loadProjectsForUser);
+        }
+
+        renderCatalog();
+        renderCart();
     });
 </script>
-
-<div id="equipment-select-template" style="display: none;">
-    <div class="wrapper">
-        <select name="equipment" required>
-            <option disabled selected>-----</option>
-            {% for equipment in equipment_list %}
-                <option value="{{ equipment.id }}">{{ equipment.name }}</option>
-            {% endfor %}
-        </select>
-    </div>
-    <div class="helpText"></div>
-    <div>
-        <button class="remove-button">Remove</button>
-    </div>
-</div>
-
-{% if request.user.is_superuser %}
-    <div id="admin-select-project-template" style="display: none;">
-        <label>Project</label>
-        <select name="project-temp" required>
-            <option disabled selected>-----</option>
-            {% for project in user_projects %}
-                <option value="{{ project.id }}">{{ project.title }}</option>
-            {% endfor %}
-        </select>
-    </div>
-{% endif %}
-
-    <div class="container flex-container">
-        <div id="checkout-details" class="flex-item space">
-            {% if request.user.is_superuser and users %}
-                <div class="wrapper">
-                    <label>User</label>
-                    <select id="admin-user-select" name="admin-user-select" required>
-                        <option disabled selected>-----</option>
-                        {% for user in users %}
-                            <option value="{{ user.id }}">{{ user }}</option>
-                        {% endfor %}
-                    </select>
-                </div>
-            {% endif %}
-            {% if request.user.is_superuser %}
-                <div id="admin-select-project-wrapper" class="wrapper"></div>
-            {% else %}
-            <div class="wrapper" id="project">
-                <label>Project</label>
-                <select name="project" required>
-                    <option disabled selected>-----</option>
-                    {% for project in user_projects %}
-                        <option value="{{ project.id }}">{{ project.title }}</option>
-                    {% endfor %}
-                </select>
-            </div>
-            {% endif %}
-            <div class="wrapper" id="checkout-date">
-                <i class="fa fa-calendar" id="fa-edit-prof"></i>
-                <label>Checkout date:</label>
-                <input class="datepicker" name="checkout-date" required />
-            </div>
-            <div class="wrapper" id="checkout-time">
-                <label>Checkout Time</label>
-                <select name="checkout-time" required>
-                    <option disabled selected>-----</option>
-                    <option value="10">10:00 am</option>
-                    <option value="11">11:00 am</option>
-                    <option value="12">12:00 pm</option>
-                    <option value="13">1:00 pm</option>
-                    <option value="14">2:00 pm</option>
-                    <option value="15">3:00 pm</option>
-                    <option value="16">4:00 pm</option>
-                </select>
-            </div>
-        </div>
-
-        <div class="flex-item space">
-            <b>Equipment</b>
-            <div id="equipment-select-forms"></div>
-            <button id="add-button">Add</button>
-            <button id="submit-button">Submit</button>
-            <div id="form-help-text"></div>
-        </div>
-    </div>
-
-    <div class="space">
-        <div id='calendar'></div>
-    </div>
-</div>
 
 {% endblock pagecontent %}

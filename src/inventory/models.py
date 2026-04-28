@@ -128,6 +128,9 @@ class Equipment(models.Model):
         return self.quantity - len(taken_units)
 
     def get_image_url(self):
+        if not self.image:
+            return '/static/media/fptv_logo.png'
+
         if DEBUG:
             return '/static/media/' + self.image.url
         return self.image.url
